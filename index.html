@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Sports Trivia Challenge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+:root {
+  --accent:#2ecc71;
+  --accent-soft:#27ae60;
+  --text:#fff;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:white;
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+  transition:background-image .6s ease-in-out;
+}
+
+/* Landing page background */
+body.landing-bg{
+  background-image:
+   linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.8)),
+   url("https://images.pexels.com/photos/2828723/pexels-photo-2828723.jpeg");
+}
+
+/* Game bg is controlled via JS with sport-specific images */
+body.game-bg{
+  /* background-image set dynamically in JS */
+}
+
+.hidden{display:none}
+
+.btn-secondary{
+  border:2px solid rgba(255,255,255,.7);
+  padding:.7rem 1.4rem;
+  border-radius:999px;
+  background:transparent;
+  color:white;
+  cursor:pointer;
+}
+
+.main-menu{
+  text-align:center;
+  padding:2rem 1.5rem;
+  width:100%;
+  max-width:1200px;
+}
+
+.menu-title{
+  font-size:4rem;
+  font-weight:900;
+  text-shadow:0 8px 25px #000;
+}
+
+.menu-subtitle{
+  font-size:1.4rem;
+  margin:1rem 0 1.5rem;
+  text-shadow:0 8px 25px #000;
+}
+
+/* ===== SPORT BOXES LAYOUT ===== */
+.sport-grid{
+  display:flex;
+  justify-content:center;
+  gap:3rem;
+  margin:2.5rem auto 1.5rem;
+  max-width:1100px;
+}
+
+.sport-column{
+  display:flex;
+  flex-direction:column;
+  gap:2rem;
+  flex:1 1 0;
+}
+
+.sport-card{
+  background:rgba(0,0,0,.65);
+  border-radius:2rem;
+  padding:2rem 1.8rem 2.2rem;
+  cursor:pointer;
+  box-shadow:0 18px 45px rgba(0,0,0,.85);
+  transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+  min-height:230px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+}
+
+.sport-card:hover{
+  transform:translateY(-8px) scale(1.03);
+  background:rgba(0,0,0,.9);
+  box-shadow:0 24px 60px rgba(0,0,0,.95);
+}
+
+.sport-logo-wrap{
+  display:flex;
+  justify-content:center;
+  margin-bottom:1rem;
+}
+
+.sport-logo{
+  height:90px;
+  object-fit:contain;
+}
+
+.sport-card h2{
+  font-size:1.9rem;
+  margin-bottom:.4rem;
+}
+
+.sport-card p{
+  font-size:1.05rem;
+  opacity:.9;
+}
+
+.menu-buttons{
+  margin-top:1.5rem;
+  display:flex;
+  justify-content:center;
+}
+
+/* ===== GAME SECTION ===== */
+#game{
+  max-width:1100px;
+  width:100%;
+  padding:1.5rem;
+}
+
+.game-title{
+  font-size:3rem;
+  font-weight:900;
+  text-shadow:0 10px 25px #000;
+}
+
+.subtitle{
+  font-size:1.2rem;
+  margin-bottom:2rem;
+}
+
+input,select{
+  padding:.6rem .8rem;
+  border-radius:999px;
+  border:none;
+}
+
+.answers{
+  margin-top:1.5rem;
+  max-width:650px;
+  display:grid;
+  gap:.7rem;
+}
+
+.answer-btn{
+  background:rgba(0,0,0,.45);
+  color:white;
+  border:none;
+  border-radius:999px;
+  padding:1rem 1.3rem;
+  font-size:1.2rem;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.answer-btn.correct{
+  background:rgba(0,255,120,.6)!important;
+}
+
+.answer-btn.wrong{
+  background:rgba(255,40,40,.6)!important;
+}
+
+.question{
+  font-size:1.8rem;
+  margin-top:2rem;
+  font-weight:900;
+}
+
+.feedback{
+  margin-top:1rem;
+  font-size:1.3rem;
+  font-weight:900;
+}
+
+.results{
+  margin-top:2rem;
+  font-size:2rem;
+  font-weight:900;
+}
+
+/* Mobile tweaks */
+@media (max-width: 800px) {
+  .menu-title{font-size:3rem;}
+  .sport-grid{
+    flex-direction:column;
+    max-width:600px;
+  }
+  .sport-card{
+    min-height:200px;
+  }
+}
+</style>
+</head>
+
+<body class="landing-bg">
+
+<!-- IN-GAME SOUNDS -->
+<audio id="snd-cheer"       preload="auto" src="mixkit-golf-shot-breaking-the-air-2124.mp3"></audio>
+<audio id="snd-boo"         preload="auto" src="crowd-disappointment-reaction-352718.mp3"></audio>
+<audio id="snd-water"       preload="auto" src="mixkit-water-splash-1311.wav"></audio>         <!-- Golf Q10 wrong ONLY -->
+<audio id="snd-baseball-hr" preload="auto" src="baseball-home-run-419442.mp3"></audio>        <!-- Baseball Q10 correct ONLY -->
+
+<!-- LANDING PAGE MUSIC (HOVER) -->
+<audio id="music-golf"       preload="auto" src="golf-music.mp3" loop></audio>
+<audio id="music-football"   preload="auto" src="football-music.mp3" loop></audio>
+<audio id="music-baseball"   preload="auto" src="baseball-music.mp3" loop></audio>
+<audio id="music-basketball" preload="auto" src="basketball-music.mp3" loop></audio>
+
+<!-- MAIN MENU -->
+<div id="main-menu" class="main-menu">
+  <h1 class="menu-title">Sports Trivia Challenge</h1>
+  <p class="menu-subtitle">Hover over a sport to hear the vibe. Click a box to start.</p>
+
+  <div class="sport-grid">
+    <!-- LEFT COLUMN -->
+    <div class="sport-column">
+      <div class="sport-card" data-sport="golf">
+        <div class="sport-logo-wrap">
+          <img src="PGALogo.png" class="sport-logo" alt="PGA">
+        </div>
+        <h2>Golf</h2>
+        <p>Fairways, greens, and clutch putts.</p>
+      </div>
+
+      <div class="sport-card" data-sport="football">
+        <div class="sport-logo-wrap">
+          <img src="NFLLogo.png" class="sport-logo" alt="NFL">
+        </div>
+        <h2>Football</h2>
+        <p>Big hits, big plays, big games.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="sport-column">
+      <div class="sport-card" data-sport="baseball">
+        <div class="sport-logo-wrap">
+          <img src="MLBLogo.png" class="sport-logo" alt="MLB">
+        </div>
+        <h2>Baseball</h2>
+        <p>Ballparks, homers, and 7th-inning vibes.</p>
+      </div>
+
+      <div class="sport-card" data-sport="basketball">
+        <div class="sport-logo-wrap">
+          <img src="NBALogo.png" class="sport-logo" alt="NBA">
+        </div>
+        <h2>Basketball</h2>
+        <p>Court swag, crossovers, and buzzer-beaters.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-buttons">
+    <button id="enable-sound-btn" class="btn-secondary">🔊 Enable Sound (optional)</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game" class="hidden">
+  <h1 class="game-title">Sports Trivia Challenge</h1>
+  <div class="subtitle">Up to 4 players — rotating turns. 10 questions per player (no repeats, limited by how many questions exist).</div>
+
+  <label>Choose Sport</label><br>
+  <select id="sport">
+    <option value="golf">Golf</option>
+    <option value="football">Football</option>
+    <option value="baseball">Baseball</option>
+    <option value="basketball">Basketball</option>
+  </select>
+
+  <br><br>
+
+  <label>Category</label><br>
+  <select id="category">
+    <option value="all">All</option>
+    <option value="rules">Rules</option>
+    <option value="history">History</option>
+    <option value="majors">Majors</option>
+    <option value="general">General</option>
+    <option value="players">Players</option>
+  </select>
+
+  <div style="margin-top:1rem;">
+    <input id="p1" placeholder="Player 1">
+    <input id="p2" placeholder="Player 2">
+    <input id="p3" placeholder="Player 3">
+    <input id="p4" placeholder="Player 4">
+  </div>
+
+  <br>
+  <button id="start" class="btn-secondary" style="border-color:var(--accent);">Start Quiz</button>
+  <button id="reset" class="btn-secondary">Reset</button>
+
+  <div id="question-counter" style="margin-top:1rem;"></div>
+  <div id="current-player"></div>
+  <div id="scores" style="margin-top:.3rem;"></div>
+
+  <div id="question-area"></div>
+</div>
+
+<script>
+// ===== CONFIG =====
+const QUESTIONS_PER_PLAYER = 10;
+let activeSport = null;
+
+// ===== IN-GAME AUDIO =====
+const sndCheer      = document.getElementById("snd-cheer");
+const sndBoo        = document.getElementById("snd-boo");
+const sndWater      = document.getElementById("snd-water");      // Golf Q10 wrong ONLY
+const sndBaseballHR = document.getElementById("snd-baseball-hr");// Baseball Q10 correct ONLY
+
+function playSound(sound, volume = 1) {
+  if (!sound) return;
+  try {
+    sound.currentTime = 0;
+    sound.volume = volume;
+    sound.play().catch(() => {});
+  } catch {}
+}
+
+// Limited duration sound (for HR + water)
+function playLimited(sound, seconds = 7, volume = 1) {
+  if (!sound) return;
+  try {
+    sound.currentTime = 0;
+    sound.volume = volume;
+    sound.play().catch(() => {});
+    setTimeout(() => {
+      try {
+        sound.pause();
+        sound.currentTime = 0;
+      } catch {}
+    }, seconds * 1000);
+  } catch {}
+}
+
+// ===== LANDING PAGE MUSIC (HOVER) =====
+const musicGolf       = document.getElementById("music-golf");
+const musicFootball   = document.getElementById("music-football");
+const musicBaseball   = document.getElementById("music-baseball");
+const musicBasketball = document.getElementById("music-basketball");
+
+const hoverTracks = [musicGolf, musicFootball, musicBaseball, musicBasketball];
+
+function stopAllHoverMusic() {
+  hoverTracks.forEach(a => {
+    if (!a) return;
+    a.pause();
+    a.currentTime = 0;
+  });
+}
+
+function getHoverAudioForSport(sport) {
+  switch (sport) {
+    case "golf":       return musicGolf;
+    case "football":   return musicFootball;
+    case "baseball":   return musicBaseball;
+    case "basketball": return musicBasketball;
+    default:           return null;
+  }
+}
+
+// Dynamically set background image for each sport in game view
+function setSportBackground(sport) {
+  let filename;
+  switch (sport) {
+    case "golf":
+      filename = "Golfers.avif";
+      break;
+    case "football":
+      filename = "football players.jpeg";
+      break;
+    case "basketball":
+      filename = "basketball players.jpeg";
+      break;
+    case "baseball":
+      filename = "baseball players.jpeg";
+      break;
+    default:
+      filename = "Golfers.avif";
+  }
+
+  document.body.classList.remove("landing-bg");
+  document.body.classList.add("game-bg");
+  document.body.style.backgroundImage =
+    "linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.9)), url('" + filename + "')";
+  document.body.style.backgroundSize = "cover";
+  document.body.style.backgroundPosition = "center";
+}
+
+// Optional sound button (just UI feedback)
+const enableSoundBtn = document.getElementById("enable-sound-btn");
+enableSoundBtn.addEventListener("click", () => {
+  enableSoundBtn.textContent = "✅ Sound Ready";
+});
+
+// ===== QUESTION BANK (10 per sport) =====
+const QUESTIONS = [
+  // ==== GOLF (10) ====
+  {sport:"golf", q:"How many clubs can you carry in your bag in golf?", a:["10","12","14","16"], c:2, t:"rules"},
+  {sport:"golf", q:"Birthplace of modern golf?", a:["USA","Scotland","England","Ireland"], c:1, t:"history"},
+  {sport:"golf", q:"Where is The Masters played?", a:["U.S. Open","The Open","Augusta National","PGA Championship"], c:2, t:"majors"},
+  {sport:"golf", q:"1 under par on a hole is called?", a:["Birdie","Eagle","Bogey","Albatross"], c:0, t:"general"},
+  {sport:"golf", q:"Who has the most men's majors?", a:["Jack Nicklaus","Tiger Woods","Ben Hogan","Arnold Palmer"], c:0, t:"players"},
+  {sport:"golf", q:"What is it called when you hit 2 under par on a hole?", a:["Birdie","Eagle","Bogey","Albatross"], c:1, t:"general"},
+  {sport:"golf", q:"If your ball lands in a bunker, what are you NOT allowed to do before the stroke?", a:["Touch sand with club in practice swing","Rake after shot","Talk to partner","Look at yardage book"], c:0, t:"rules"},
+  {sport:"golf", q:"Which major is traditionally played in June?", a:["The Open Championship","The PGA Championship","The Masters","The U.S. Open"], c:3, t:"majors"},
+  {sport:"golf", q:"Which score is better on a par 4?", a:["5","6","4","3"], c:3, t:"general"},
+  {
+    sport:"golf",
+    q:"Which player is famous for winning the 1997 Masters by 12 shots?",
+    a:["Phil Mickelson","Rory McIlroy","Tiger Woods","Jordan Spieth"],
+    c:2,
+    t:"players",
+    correctText: "You stuck it 2 feet from the pin to win the match!",
+    wrongText:   "You shanked it into the water!"
+  },
+
+  // ==== FOOTBALL (10) ====
+  {sport:"football", q:"How many points is a touchdown (NFL)?", a:["3","6","7","8"], c:1, t:"rules"},
+  {sport:"football", q:"Which team has the most Super Bowl wins?", a:["Patriots","Steelers","Cowboys","49ers"], c:0, t:"history"},
+  {sport:"football", q:"How many yards for a first down?", a:["5","10","15","20"], c:1, t:"rules"},
+  {sport:"football", q:"Which position throws most passes?", a:["Running back","Quarterback","Linebacker","Kicker"], c:1, t:"general"},
+  {sport:"football", q:"Who is often called the GOAT of NFL QBs?", a:["Aaron Rodgers","Tom Brady","Peyton Manning","Joe Montana"], c:1, t:"players"},
+  {sport:"football", q:"How many points is a field goal worth?", a:["1","2","3","6"], c:2, t:"rules"},
+  {sport:"football", q:"What is it called when the defense tackles the QB behind the line on a pass play?", a:["Safety","Blitz","Sack","Pick"], c:2, t:"general"},
+  {sport:"football", q:"Which game decides the NFL champion?", a:["Pro Bowl","Conference Final","Super Bowl","Wild Card"], c:2, t:"history"},
+  {sport:"football", q:"Which unit is on the field when punting?", a:["Offense","Defense","Special Teams","Practice Squad"], c:2, t:"rules"},
+  {
+    sport:"football",
+    q:"Who is known as 'Prime Time'?",
+    a:["Deion Sanders","Jerry Rice","Ray Lewis","Drew Brees"],
+    c:0,
+    t:"players",
+    correctText: "HAIL MARY TOUCHDOWN TO WIN THE GAME!",
+    wrongText:   "You threw an interception to end the game."
+  },
+
+  // ==== BASEBALL (10) ====
+  {sport:"baseball", q:"How many strikes until you're out?", a:["2","3","4","5"], c:1, t:"rules"},
+  {sport:"baseball", q:"How many bases are on the field?", a:["2","3","4","5"], c:2, t:"general"},
+  {sport:"baseball", q:"Who holds the MLB record for most career home runs?", a:["Barry Bonds","Babe Ruth","Hank Aaron","Aaron Judge"], c:0, t:"players"},
+  {sport:"baseball", q:"How many outs are in a half-inning for one team?", a:["2","3","4","5"], c:1, t:"rules"},
+  {sport:"baseball", q:"What is it called when a batter hits the ball out of the park in fair territory?", a:["Double","Triple","Home run","Sacrifice fly"], c:2, t:"general"},
+  {sport:"baseball", q:"Which position stands behind home plate wearing gear?", a:["Pitcher","Catcher","Shortstop","First baseman"], c:1, t:"rules"},
+  {sport:"baseball", q:"What is it called when a batter is walked intentionally to first base?", a:["Intentional walk","Sac bunt","Hit by pitch","Strikeout"], c:0, t:"rules"},
+  {sport:"baseball", q:"Which team is often called the 'Bronx Bombers'?", a:["Red Sox","Dodgers","Yankees","Cubs"], c:2, t:"history"},
+  {sport:"baseball", q:"Which player throws the pitches?", a:["Shortstop","Pitcher","Catcher","Right fielder"], c:1, t:"general"},
+  {
+    sport:"baseball",
+    q:"What is it called when a batter gets three hits in a game?",
+    a:["Cycle","Hat trick","Three-hit game","Triple run"],
+    c:2,
+    t:"general",
+    correctText: "WALK-OFF GRAND SLAM!",
+    wrongText:   "You struck out to end the game."
+  },
+
+  // ==== BASKETBALL (10) ====
+  {sport:"basketball", q:"How many players per team are on the court?", a:["4","5","6","7"], c:1, t:"rules"},
+  {sport:"basketball", q:"Who is the NBA all-time scoring leader?", a:["Michael Jordan","Kareem Abdul-Jabbar","LeBron James","Kobe Bryant"], c:2, t:"players"},
+  {sport:"basketball", q:"A made 3-pointer is worth how many points?", a:["2","3","4","5"], c:1, t:"rules"},
+  {sport:"basketball", q:"What is it called when a player grabs the ball after a missed shot?", a:["Assist","Rebound","Block","Steal"], c:1, t:"general"},
+  {sport:"basketball", q:"How many seconds on the shot clock in the NBA?", a:["24","30","35","40"], c:0, t:"rules"},
+  {sport:"basketball", q:"Which player position usually brings the ball up the court?", a:["Center","Power forward","Point guard","Small forward"], c:2, t:"general"},
+  {sport:"basketball", q:"Which team did Michael Jordan win 6 titles with?", a:["Lakers","Celtics","Bulls","Spurs"], c:2, t:"history"},
+  {sport:"basketball", q:"What is it called when a player scores, gets fouled, and makes the free throw?", a:["And-one","Double-double","Triple-double","Four-point play"], c:0, t:"rules"},
+  {sport:"basketball", q:"Which area inside the 3-point line and near the basket is often called?", a:["Red zone","Paint","Lane three","Corner"], c:1, t:"general"},
+  {
+    sport:"basketball",
+    q:"Who is known as 'The King' in modern NBA?",
+    a:["Stephen Curry","LeBron James","Kevin Durant","Giannis Antetokounmpo"],
+    c:1,
+    t:"players",
+    correctText: "Buzzer-beater 3 to win the game!",
+    wrongText:   "You bricked it to lose the game."
+  },
+];
+
+let deck = [];
+let players = [];
+let currentIndex = 0;
+let currentPlayerIndex = 0;
+
+// ===== DOM SHORTCUTS =====
+const mainMenuEl        = document.getElementById("main-menu");
+const gameEl            = document.getElementById("game");
+const sportEl           = document.getElementById("sport");
+const categoryEl        = document.getElementById("category");
+const questionCounterEl = document.getElementById("question-counter");
+const currentPlayerEl   = document.getElementById("current-player");
+const scoresEl          = document.getElementById("scores");
+const questionAreaEl    = document.getElementById("question-area");
+
+// ===== LANDING PAGE CARDS =====
+const sportCards = document.querySelectorAll(".sport-card");
+
+sportCards.forEach(card => {
+  const sport = card.dataset.sport;
+
+  // Hover music
+  card.addEventListener("mouseenter", () => {
+    stopAllHoverMusic();
+    const audio = getHoverAudioForSport(sport);
+    if (audio) {
+      try {
+        audio.currentTime = 0;
+        audio.play().catch(()=>{});
+      } catch {}
+    }
+  });
+
+  card.addEventListener("mouseleave", () => {
+    const audio = getHoverAudioForSport(sport);
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  });
+
+  // Click → go straight to that sport & set background
+  card.addEventListener("click", () => {
+    sportEl.value = sport;
+    activeSport = sport;
+    stopAllHoverMusic();
+    mainMenuEl.classList.add("hidden");
+    gameEl.classList.remove("hidden");
+    setSportBackground(sport);
+  });
+});
+
+// Change sport from dropdown in-game → update background
+sportEl.addEventListener("change", () => {
+  activeSport = sportEl.value;
+  setSportBackground(activeSport);
+});
+
+// ===== QUIZ LOGIC =====
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function randomChoice(arr) {
+  if (!arr || arr.length === 0) return "";
+  const idx = Math.floor(Math.random() * arr.length);
+  return arr[idx];
+}
+
+document.getElementById("start").addEventListener("click", () => {
+  players = [];
+  ["p1","p2","p3","p4"].forEach(id => {
+    const name = document.getElementById(id).value.trim();
+    if (name) players.push({ name, score: 0 });
+  });
+  if (!players.length) players.push({ name: "Player 1", score: 0 });
+
+  const sport = sportEl.value;
+  activeSport = sport;
+  const cat   = categoryEl.value;
+
+  setSportBackground(sport);
+
+  let filtered = QUESTIONS.filter(q => q.sport === sport);
+  if (cat !== "all") filtered = filtered.filter(q => q.t === cat);
+
+  if (filtered.length === 0) {
+    alert("No questions available for that sport and category.");
+    return;
+  }
+
+  const maxPlayersPossible = Math.floor(filtered.length / QUESTIONS_PER_PLAYER);
+
+  if (maxPlayersPossible === 0) {
+    alert("There are only " + filtered.length + " questions available for this sport/category, which isn't enough to give 10 unique questions to any player. Please add more questions or choose 'All' categories.");
+    return;
+  }
+
+  if (players.length > maxPlayersPossible) {
+    alert("Only " + maxPlayersPossible + " player(s) can get 10 unique questions with this sport/category. Using the first " + maxPlayersPossible + " player(s).");
+    players = players.slice(0, maxPlayersPossible);
+  }
+
+  const neededQuestions = players.length * QUESTIONS_PER_PLAYER;
+  deck = shuffle(filtered).slice(0, neededQuestions);
+
+  currentIndex = 0;
+  currentPlayerIndex = 0;
+  renderQuestion();
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  location.reload();
+});
+
+function renderQuestion() {
+  if (currentIndex >= deck.length) {
+    return renderResults();
+  }
+
+  const q = deck[currentIndex];
+
+  questionCounterEl.textContent = `Question ${currentIndex + 1} / ${deck.length}`;
+  currentPlayerEl.textContent   = `Current: ${players[currentPlayerIndex].name}`;
+  scoresEl.textContent          = players.map(p => `${p.name}: ${p.score}`).join(" | ");
+
+  questionAreaEl.innerHTML = `
+    <div class="question">${q.q}</div>
+    <div class="answers">
+      ${q.a.map((txt, idx) => `
+        <button class="answer-btn" data-index="${idx}">${txt}</button>
+      `).join("")}
+    </div>
+    <div id="feedback" class="feedback"></div>
+  `;
+
+  document.querySelectorAll(".answer-btn").forEach(btn => {
+    btn.addEventListener("click", () => handleAnswer(btn, q));
+  });
+}
+
+function handleAnswer(clickedBtn, question) {
+  const chosenIndex  = Number(clickedBtn.dataset.index);
+  const correctIndex = question.c;
+  const buttons      = document.querySelectorAll(".answer-btn");
+  const feedback     = document.getElementById("feedback");
+
+  buttons.forEach(btn => {
+    btn.disabled = true;
+    if (Number(btn.dataset.index) === correctIndex) {
+      btn.classList.add("correct");
+    }
+  });
+
+  const isCorrect = chosenIndex === correctIndex;
+
+  let correctMsg = "";
+  let wrongMsg   = "";
+
+  // 1) Special text for Q10 of all sports (including baseball)
+  if (question.correctText) {
+    correctMsg = question.correctText;
+    wrongMsg   = question.wrongText || "";
+  } 
+  // 2) Golf (non-Q10) still keeps its fun text
+  else if (question.sport === "golf") {
+    correctMsg = "absolutely flushed!";
+    wrongMsg   = "You chunked it! The crowd is disappointed";
+  }
+  // 3) Football & Basketball non-Q10 keep their special text
+  else if (question.sport === "football") {
+    if (isCorrect) {
+      correctMsg = randomChoice([
+        "TOUCHDOWN!",
+        "Deep pass for 30 yards and a first down!",
+        "Long run for 35 yards and a first down!",
+        "10 yard pass for a first down!"
+      ]);
+    } else {
+      wrongMsg = randomChoice([
+        "You threw an interception!",
+        "You fumbled!",
+        "You were sacked!"
+      ]);
+    }
+  } else if (question.sport === "basketball") {
+    if (isCorrect) {
+      correctMsg = randomChoice([
+        "Absolutely drilled for 3!",
+        "Lay-up and one!"
+      ]);
+    } else {
+      wrongMsg = "Brick!";
+    }
+  }
+  // 4) Baseball non-Q10: NO special text – only generic “Correct / Incorrect”
+  //    (handled by fallback below)
+
+  // Generic fallback texts (for any sport where we didn't set custom, esp. non-Q10 baseball)
+  if (isCorrect && !correctMsg && !question.correctText) {
+    correctMsg = "Correct!";
+  }
+  if (!isCorrect && !wrongMsg && !question.correctText) {
+    wrongMsg = "Incorrect.";
+  }
+
+  if (isCorrect) {
+    players[currentPlayerIndex].score++;
+    if (correctMsg) feedback.textContent = correctMsg;
+
+    // Golf: all correct answers (including Q10) → cheer sound
+    if (question.sport === "golf") {
+      playSound(sndCheer, 1);
+    }
+    // Baseball: ONLY Q10 correct → home run sound
+    else if (question.sport === "baseball" && question.correctText) {
+      playLimited(sndBaseballHR, 7, 1);
+    }
+  } else {
+    clickedBtn.classList.add("wrong");
+    if (wrongMsg) feedback.textContent = wrongMsg;
+
+    if (question.sport === "golf") {
+      // Golf Q10 wrong (has correctText) → ONLY water splash
+      if (question.correctText) {
+        playLimited(sndWater, 5, 1);
+      } else {
+        // Other golf wrong → boo
+        playSound(sndBoo, 1);
+      }
+    }
+    // No sounds for wrong answers in other sports
+  }
+
+  setTimeout(() => {
+    currentIndex++;
+    currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+    renderQuestion();
+  }, 1200);
+}
+
+function getFootballTitle(score) {
+  if (score === 9) return "Hall Of Famer";
+  if (score === 8) return "NFL Ready";
+  if (score === 7) return "Knowledgable";
+  if (score >= 4 && score <= 6) return "College walk-on";
+  if (score >= 0 && score <= 3) return "Need more Development";
+  return "";
+}
+
+function renderResults() {
+  const top = Math.max(...players.map(p => p.score));
+  const winners = players
+    .filter(p => p.score === top)
+    .map(p => p.name)
+    .join(", ");
+
+  let title = "";
+
+  if (top === 10) {
+    title = "GOAT";
+  } else if (activeSport === "football") {
+    title = getFootballTitle(top);
+  }
+
+  questionAreaEl.innerHTML = `
+    <div class="results">
+      Round Complete<br>
+      Winner: ${winners || "No one"}<br>
+      ${title ? title + "<br>" : ""}
+      Top score: ${top} correct
+    </div>
+  `;
+}
+</script>
+
+</body>
+</html>
